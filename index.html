@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>sng2zip Pixel Riff</title>
+<style>
+  :root{
+    --bg:#fafafa; --card:#ffffff; --ink:#17141f; --muted:#6b6577; --line:#e7e3ee;
+    --accent:#6d28d9; --accent-ink:#ffffff; --accent-soft:#f1eafd;
+    --ok:#177245; --ok-soft:#e6f4ec; --warn:#9a6206; --warn-soft:#fdf3e0;
+    --err:#b42318; --err-soft:#fdecea; --radius:16px;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    padding-bottom:calc(96px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+  }
+  button,input{font:inherit}
+  button{min-height:44px; cursor:pointer}
+  main{max-width:760px;margin:0 auto;padding:20px 16px 8px}
+
+  .lead{font-size:1.05rem;margin:2px 0 4px}
+  .lead strong{font-weight:650}
+  .privacy{
+    display:inline-flex;align-items:center;gap:7px;margin:8px 0 18px;
+    background:var(--ok-soft);color:var(--ok);border:1px solid #cde8d8;
+    border-radius:999px;padding:5px 12px;font-size:.86rem;font-weight:600;
+  }
+  .privacy svg{flex:none}
+
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 18px;padding:0;list-style:none}
+  .steps li{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 12px 10px;font-size:.9rem;color:var(--muted)}
+  .steps b{display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;
+    background:var(--accent);color:#fff;font-size:.85rem;margin-bottom:7px}
+  .steps strong{color:var(--ink);font-weight:650}
+  @media (max-width:560px){ .steps{grid-template-columns:1fr} .steps li{display:flex;gap:10px;align-items:flex-start}
+    .steps b{margin:0;flex:none} }
+
+  .drop{
+    border:2px dashed #c9bdf0;border-radius:20px;background:var(--card);
+    padding:34px 20px 28px;text-align:center;transition:border-color .15s,background .15s;
+  }
+  .drop.over{border-color:var(--accent);background:var(--accent-soft)}
+  .drop .pick{margin:0 auto 10px;display:block}
+  .drop h2{margin:0 0 4px;font-size:1.2rem;font-weight:680}
+  .drop p{margin:0 auto 16px;color:var(--muted);max-width:42ch;font-size:.95rem}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    border:1px solid var(--line);background:var(--card);color:var(--ink);
+    border-radius:12px;padding:10px 18px;font-weight:620;text-decoration:none;
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .btn.primary:disabled{background:#c9c2da;border-color:#c9c2da;cursor:not-allowed;transform:none}
+  .btn.small{min-height:40px;padding:7px 13px;font-size:.92rem;border-radius:10px}
+  .btn.ghost{border-color:transparent;color:var(--muted)}
+  .btn:focus-visible,.switch:focus-visible,input:focus-visible{outline:3px solid #c4b0f5;outline-offset:2px}
+
+  .options{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin:16px 2px 4px}
+  .opt{display:flex;align-items:center;gap:10px;font-size:.95rem}
+  .opt small{display:block;color:var(--muted);font-size:.82rem}
+  .switch{position:relative;width:58px;height:36px;min-height:36px;flex:none;border-radius:999px;border:1px solid var(--line);
+    background:#ddd8e8;padding:0;transition:background .15s}
+  .switch::after{content:"";position:absolute;top:3px;left:3px;width:28px;height:28px;border-radius:50%;
+    background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .15s}
+  .switch[aria-checked="true"]{background:var(--accent);border-color:var(--accent)}
+  .switch[aria-checked="true"]::after{left:25px}
+
+  .batchname{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 2px 0;font-size:.95rem}
+  .batchname label{font-weight:620}
+  .batchname .field{display:flex;align-items:center;flex:1 1 220px;max-width:380px;
+    border:1px solid var(--line);border-radius:12px;background:var(--card);padding:0 12px 0 0}
+  .batchname input{flex:1;min-width:0;border:0;background:transparent;padding:11px 4px 11px 12px;color:var(--ink)}
+  .batchname input:focus{outline:none}
+  .batchname .field:focus-within{outline:3px solid #c4b0f5;outline-offset:1px}
+  .batchname .ext{color:var(--muted)}
+
+  .progress-wrap{margin:18px 2px 0;display:none}
+  .progress-wrap.on{display:block}
+  .progress-label{display:flex;justify-content:space-between;gap:12px;font-size:.88rem;color:var(--muted);margin-bottom:6px}
+  .bar{height:8px;border-radius:99px;background:#e9e4f5;overflow:hidden}
+  .bar>i{display:block;height:100%;width:0;background:var(--accent);border-radius:99px;transition:width .2s}
+
+  .summary{margin:20px 2px 10px;font-weight:650;display:none}
+  .summary.on{display:block}
+  .summary span{color:var(--muted);font-weight:500}
+
+  ul.songs{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+  .song{display:flex;gap:13px;background:var(--card);border:1px solid var(--line);
+    border-radius:var(--radius);padding:13px 14px;align-items:flex-start}
+  .song img.cover{width:54px;height:54px;border-radius:10px;object-fit:cover;flex:none;background:var(--accent-soft)}
+  .song .cover-fallback{width:54px;height:54px;border-radius:10px;flex:none;background:var(--accent-soft);
+    display:flex;align-items:center;justify-content:center;color:var(--accent)}
+  .song .body{flex:1;min-width:0}
+  .song h3{margin:1px 0 2px;font-size:1rem;font-weight:650;overflow-wrap:anywhere}
+  .song .meta{color:var(--muted);font-size:.86rem;overflow-wrap:anywhere}
+  .song .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
+  .chip{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:2px 10px;
+    font-size:.8rem;font-weight:640;margin:0 6px 4px 0;vertical-align:1px}
+  .chip.ok{background:var(--ok-soft);color:var(--ok)}
+  .chip.warn{background:var(--warn-soft);color:var(--warn)}
+  .chip.err{background:var(--err-soft);color:var(--err)}
+  .chip.work{background:var(--accent-soft);color:var(--accent)}
+  .song .warnline{color:var(--warn);font-size:.86rem;margin-top:3px}
+  .song .errline{color:var(--err);font-size:.9rem;margin-top:3px;overflow-wrap:anywhere}
+  .remove{flex:none;width:40px;height:40px;min-height:40px;border-radius:10px;border:1px solid transparent;
+    background:transparent;color:var(--muted);font-size:1.15rem;line-height:1}
+  .remove:hover{border-color:var(--line);color:var(--err)}
+  .mini-bar{height:6px;border-radius:99px;background:#e9e4f5;overflow:hidden;margin-top:8px}
+  .mini-bar>i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+
+  .how{margin:26px 2px 0;color:var(--muted);font-size:.92rem}
+  .how h2{color:var(--ink);font-size:1rem;margin:0 0 6px}
+  .how p{margin:0 0 8px}
+  .how code{background:#efeaf9;border-radius:6px;padding:1px 6px;font-size:.88em;color:var(--ink)}
+
+  .dock{
+    position:fixed;left:0;right:0;bottom:0;z-index:10;
+    background:rgba(255,255,255,.94);backdrop-filter:blur(8px);
+    border-top:1px solid var(--line);
+    padding:12px 16px calc(12px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+  }
+  .dock-inner{max-width:760px;margin:0 auto;display:flex;gap:10px;align-items:stretch}
+  .dock .btn.primary{flex:1;font-size:1.02rem;padding:13px 16px;border-radius:14px}
+  .dock .btn.clear{border-radius:14px}
+  .dock .btn.primary small{font-weight:500;opacity:.85}
+  @media (prefers-reduced-motion:reduce){ *{transition:none!important} }
+</style>
+</head>
+<body>
+<main>
+  <p class="lead">Transforme os <strong>.sng do Chorus Encore</strong> em <strong>.zip prontos para o Pixel Riff</strong> — vários de uma vez, um zip por música, e no fim um zip de lote com todos dentro.</p>
+  <span class="privacy">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+    Nenhum arquivo sai do seu aparelho — a conversão é 100% aqui no navegador
+  </span>
+
+  <ol class="steps">
+    <li><b>1</b><span><strong>Baixe os .sng</strong> no Chorus Encore, quantos quiser.</span></li>
+    <li><b>2</b><span><strong>Solte os arquivos aqui</strong> — cada um vira um .zip na hora.</span></li>
+    <li><b>3</b><span><strong>Baixe o lote</strong>, extraia e importe cada .zip no Pixel Riff.</span></li>
+  </ol>
+
+  <section class="drop" id="drop">
+    <svg class="pick" width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#6d28d9" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 3v10"/><path d="m7 9 5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+    </svg>
+    <h2>Arraste os arquivos .sng para cá</h2>
+    <p>Pode soltar muitos de uma vez. A conversão começa sozinha, música por música.</p>
+    <button class="btn primary" id="pickBtn" type="button">Selecionar arquivos .sng</button>
+    <input type="file" id="fileInput" accept=".sng" multiple hidden />
+  </section>
+
+  <div class="options">
+    <div class="opt">
+      <button class="switch" id="noVideo" type="button" role="switch" aria-checked="true" aria-label="Remover vídeo dos zips"></button>
+      <span>Remover vídeo<small>Deixa o zip leve, só com notas, áudio e capa. Vale para os próximos arquivos.</small></span>
+    </div>
+  </div>
+
+  <div class="batchname">
+    <label for="batchName">Nome do lote</label>
+    <span class="field"><input id="batchName" type="text" value="pixel-riff-lote" autocomplete="off" spellcheck="false" /><span class="ext">.zip</span></span>
+  </div>
+
+  <div class="progress-wrap" id="progressWrap" aria-live="polite">
+    <div class="progress-label"><span id="progressText">Convertendo…</span><span id="progressPct"></span></div>
+    <div class="bar"><i id="progressBar"></i></div>
+  </div>
+
+  <p class="summary" id="summary"></p>
+  <ul class="songs" id="songs"></ul>
+
+  <section class="how">
+    <h2>O que vai dentro de cada zip</h2>
+    <p>Uma pasta <code>Artista - Título</code> com <code>song.ini</code>, <code>notes.chart</code> (ou <code>notes.mid</code>), o áudio e a capa — o formato que o Pixel Riff importa. O zip do lote traz esses zips individuais na raiz: é só extrair e importar um por um no jogo.</p>
+    <p>Se duas músicas tiverem o mesmo nome, a segunda ganha <code>(2)</code>, a terceira <code>(3)</code> e assim por diante — nada é sobrescrito.</p>
+  </section>
+</main>
+
+<div class="dock">
+  <div class="dock-inner">
+    <button class="btn clear" id="clearBtn" type="button" disabled>Limpar</button>
+    <button class="btn primary" id="batchBtn" type="button" disabled>Baixar tudo num zip só</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/*CORE-START*/
+/* ---------- núcleo puro: parse do .sng + escrita de zip (STORE) ---------- */
+var VIDEO_EXT = {mp4:1,webm:1,mkv:1,avi:1,mov:1,m4v:1,wmv:1,mpg:1,mpeg:1};
+var AUDIO_EXT = {opus:1,ogg:1,mp3:1,wav:1,flac:1,m4a:1,aac:1};
+var IMAGE_EXT = {jpg:1,jpeg:1,png:1,webp:1};
+
+var CRC_TABLE = (function(){
+  var t = new Uint32Array(256);
+  for (var n = 0; n < 256; n++){
+    var c = n;
+    for (var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+function crc32Update(crc, bytes){
+  var c = crc ^ 0xFFFFFFFF;
+  for (var i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function crc32(bytes){ return crc32Update(0, bytes); }
+
+function stripTags(s){
+  return String(s == null ? "" : s).replace(/<[^>]*>/g, "");
+}
+function sanitizeName(s, fallback){
+  var out = stripTags(s)
+    .replace(/[\/\\:*?"<>|]/g, " ")
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .replace(/\s+/g, " ")
+    .replace(/^[\s.]+|[\s.]+$/g, "")
+    .trim();
+  if (out.length > 120) out = out.slice(0, 120).replace(/[\s.]+$/, "");
+  return out || fallback || "musica";
+}
+/* nome interno seguro: sem drive, sem "..", segmentos saneados */
+function sanitizeInnerPath(name){
+  var parts = String(name || "").replace(/\\/g, "/").split("/");
+  var clean = [];
+  for (var i = 0; i < parts.length; i++){
+    var seg = parts[i].trim();
+    if (!seg || seg === "." || seg === "..") continue;
+    seg = seg.replace(/[:*?"<>|]/g, " ").replace(/[\u0000-\u001f\u007f]/g, " ").trim();
+    if (seg && seg !== "." && seg !== "..") clean.push(seg);
+  }
+  return clean.join("/");
+}
+function extOf(name){
+  var m = /\.([a-z0-9]+)$/i.exec(name || "");
+  return m ? m[1].toLowerCase() : "";
+}
+/* base sem extensão, único no lote (sem diferenciar maiúsculas): "X", "X (2)", "X (3)"… */
+function dedupeBase(base, takenLower){
+  if (!takenLower.has(base.toLowerCase())) return base;
+  for (var n = 2; ; n++){
+    var cand = base + " (" + n + ")";
+    if (!takenLower.has(cand.toLowerCase())) return cand;
+  }
+}
+
+function parseSng(buffer){
+  var bytes = new Uint8Array(buffer);
+  var dv = new DataView(buffer);
+  function need(pos, len, what){
+    if (pos < 0 || len < 0 || pos + len > bytes.length)
+      throw new Error("arquivo truncado (" + what + ")");
+  }
+  function u32(pos){ need(pos, 4, "cabeçalho"); return dv.getUint32(pos, true); }
+  function u64(pos){
+    need(pos, 8, "cabeçalho");
+    var v = dv.getBigUint64(pos, true);
+    if (v > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error("arquivo .sng inválido (tamanho absurdo)");
+    return Number(v);
+  }
+  function i32(pos){ need(pos, 4, "metadados"); return dv.getInt32(pos, true); }
+  var dec = new TextDecoder("utf-8");
+  function text(pos, len, what){
+    need(pos, len, what);
+    return dec.decode(bytes.subarray(pos, pos + len));
+  }
+  if (bytes.length < 26) throw new Error("não é um arquivo .sng (pequeno demais)");
+  if (text(0, 6, "assinatura") !== "SNGPKG")
+    throw new Error("não é um arquivo .sng (assinatura SNGPKG não encontrada)");
+  var version = u32(6);
+  var mask = bytes.slice(10, 26);
+  var pos = 26;
+  u64(pos); pos += 8;                       /* tamanho da seção de metadados */
+  var metaCount = u64(pos); pos += 8;
+  if (metaCount > 10000) throw new Error("arquivo .sng inválido (metadados demais)");
+  var meta = [];
+  for (var i = 0; i < metaCount; i++){
+    var klen = i32(pos); pos += 4;
+    if (klen < 0) throw new Error("arquivo .sng inválido (metadado corrompido)");
+    var key = text(pos, klen, "metadados"); pos += klen;
+    var vlen = i32(pos); pos += 4;
+    if (vlen < 0) throw new Error("arquivo .sng inválido (metadado corrompido)");
+    var val = text(pos, vlen, "metadados"); pos += vlen;
+    meta.push([key, val]);
+  }
+  u64(pos); pos += 8;                       /* tamanho do índice */
+  var fileCount = u64(pos); pos += 8;
+  if (fileCount > 10000) throw new Error("arquivo .sng inválido (arquivos demais)");
+  var entries = [];
+  for (var j = 0; j < fileCount; j++){
+    need(pos, 1, "índice de arquivos");
+    var nlen = bytes[pos]; pos += 1;
+    var name = text(pos, nlen, "índice de arquivos"); pos += nlen;
+    var flen = u64(pos); pos += 8;
+    var foff = u64(pos); pos += 8;
+    if (foff + flen > bytes.length)
+      throw new Error("arquivo truncado (\"" + name + "\" passa do fim do .sng)");
+    entries.push({name: name, length: flen, offset: foff});
+  }
+  u64(pos); pos += 8;                       /* tamanho da seção de dados */
+  return {version: version, mask: mask, meta: meta, entries: entries, bytes: bytes};
+}
+
+function metaValue(meta, key){
+  for (var i = 0; i < meta.length; i++)
+    if (meta[i][0].toLowerCase() === key) return meta[i][1];
+  return "";
+}
+
+function dosDateTime(d){
+  var year = Math.max(1980, d.getFullYear());
+  var time = ((d.getHours() & 31) << 11) | ((d.getMinutes() & 63) << 5) | ((Math.floor(d.getSeconds() / 2)) & 31);
+  var date = (((year - 1980) & 127) << 9) | (((d.getMonth() + 1) & 15) << 5) | (d.getDate() & 31);
+  return {time: time, date: date};
+}
+
+/* entries: [{name, data: Uint8Array|Blob, size, crc}] -> partes do zip (STORE, UTF-8) */
+function zipParts(entries, when){
+  var enc = new TextEncoder();
+  var dt = dosDateTime(when || new Date());
+  var parts = [], central = [], offset = 0;
+  entries.forEach(function(e){
+    var nameBytes = enc.encode(e.name);
+    if (e.size > 0xFFFFFFFF) throw new Error("arquivo grande demais para zip simples: " + e.name);
+    var local = new DataView(new ArrayBuffer(30));
+    local.setUint32(0, 0x04034b50, true);   /* PK\x03\x04 */
+    local.setUint16(4, 20, true);           /* versão necessária */
+    local.setUint16(6, 0x0800, true);       /* flag UTF-8 */
+    local.setUint16(8, 0, true);            /* método STORE */
+    local.setUint16(10, dt.time, true);
+    local.setUint16(12, dt.date, true);
+    local.setUint32(14, e.crc >>> 0, true);
+    local.setUint32(18, e.size, true);
+    local.setUint32(22, e.size, true);
+    local.setUint16(26, nameBytes.length, true);
+    local.setUint16(28, 0, true);
+    parts.push(new Uint8Array(local.buffer), nameBytes, e.data);
+
+    var cen = new DataView(new ArrayBuffer(46));
+    cen.setUint32(0, 0x02014b50, true);     /* PK\x01\x02 */
+    cen.setUint16(4, 20, true);             /* versão de origem */
+    cen.setUint16(6, 20, true);
+    cen.setUint16(8, 0x0800, true);
+    cen.setUint16(10, 0, true);
+    cen.setUint16(12, dt.time, true);
+    cen.setUint16(14, dt.date, true);
+    cen.setUint32(16, e.crc >>> 0, true);
+    cen.setUint32(20, e.size, true);
+    cen.setUint32(24, e.size, true);
+    cen.setUint16(28, nameBytes.length, true);
+    cen.setUint32(42, offset, true);
+    central.push(new Uint8Array(cen.buffer), nameBytes);
+
+    offset += 30 + nameBytes.length + e.size;
+  });
+  var centralSize = central.reduce(function(a, p){ return a + p.length; }, 0);
+  var end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true);       /* PK\x05\x06 */
+  end.setUint16(8, entries.length, true);
+  end.setUint16(10, entries.length, true);
+  end.setUint32(12, centralSize, true);
+  end.setUint32(16, offset, true);
+  return parts.concat(central, [new Uint8Array(end.buffer)]);
+}
+function zipBlob(entries, when){
+  return new Blob(zipParts(entries, when), {type: "application/zip"});
+}
+
+function yieldUi(){ return new Promise(function(r){ setTimeout(r, 0); }); }
+
+/*
+ * Converte um .sng (ArrayBuffer) no zip da música.
+ * opts: {fileName, removeVideo, takenLower:Set, onProgress(frac)}
+ * Retorna {base, zipName, blob, size, crc, folder, title, artist, warnings[], innerNames[], cover:{name,data}|null, removedVideos}
+ */
+async function convertSng(buffer, opts){
+  opts = opts || {};
+  var onProgress = opts.onProgress || function(){};
+  var parsed = parseSng(buffer);
+  var artist = stripTags(metaValue(parsed.meta, "artist")).trim();
+  var title = stripTags(metaValue(parsed.meta, "name")).trim();
+  var fileBase = sanitizeName(String(opts.fileName || "").replace(/\.sng$/i, ""), "musica");
+  var folderBase = (artist && title) ? sanitizeName(artist + " - " + title, fileBase)
+                 : sanitizeName(artist || title, fileBase);
+  var taken = opts.takenLower || new Set();
+  var base = dedupeBase(folderBase, taken);
+  taken.add((base + ".zip").toLowerCase());
+  taken.add(base.toLowerCase());
+
+  var totalBytes = parsed.entries.reduce(function(a, e){ return a + e.length; }, 0) || 1;
+  var doneBytes = 0;
+  var files = [], warnings = [], removedVideos = 0, cover = null;
+  var seenInner = new Set();
+
+  for (var idx = 0; idx < parsed.entries.length; idx++){
+    var entry = parsed.entries[idx];
+    var inner = sanitizeInnerPath(entry.name);
+    if (!inner){ warnings.push("arquivo interno sem nome válido foi ignorado"); doneBytes += entry.length; continue; }
+    var ext = extOf(inner);
+    if (opts.removeVideo && VIDEO_EXT[ext]){
+      removedVideos++; doneBytes += entry.length;
+      onProgress(Math.min(1, doneBytes / totalBytes));
+      continue;
+    }
+    if (seenInner.has(inner.toLowerCase())){
+      warnings.push("\"" + inner + "\" aparecia duas vezes; ficou a primeira");
+      doneBytes += entry.length; continue;
+    }
+    seenInner.add(inner.toLowerCase());
+
+    var raw = new Uint8Array(entry.length);
+    raw.set(parsed.bytes.subarray(entry.offset, entry.offset + entry.length));
+    var mask = parsed.mask;
+    var CHUNK = 1 << 20;
+    for (var i = 0; i < raw.length; i += CHUNK){
+      var endI = Math.min(raw.length, i + CHUNK);
+      for (var k = i; k < endI; k++) raw[k] ^= mask[k % 16] ^ (k & 0xFF);
+      onProgress(Math.min(1, (doneBytes + endI) / totalBytes));
+      if (endI < raw.length) await yieldUi();
+    }
+    doneBytes += entry.length;
+    files.push({name: inner, data: raw, size: raw.length, crc: crc32(raw)});
+    var leaf = inner.split("/").pop().toLowerCase();
+    if (!cover && IMAGE_EXT[ext] && (leaf.indexOf("album") === 0 || leaf.indexOf("cover") === 0))
+      cover = {name: inner, data: raw};
+    await yieldUi();
+  }
+  if (!cover){
+    for (var c = 0; c < files.length; c++)
+      if (IMAGE_EXT[extOf(files[c].name)]){ cover = {name: files[c].name, data: files[c].data}; break; }
+  }
+
+  var namesLower = files.map(function(f){ return f.name.toLowerCase(); });
+  if (!namesLower.some(function(n){ return n === "song.ini" || /\/song\.ini$/.test(n); })){
+    var ini = "[song]\n" + parsed.meta.map(function(kv){ return kv[0] + " = " + kv[1] + "\n"; }).join("");
+    var iniBytes = new TextEncoder().encode(ini);
+    files.push({name: "song.ini", data: iniBytes, size: iniBytes.length, crc: crc32(iniBytes)});
+  }
+  if (!namesLower.some(function(n){ return /(^|\/)notes\.(chart|mid)$/.test(n); }))
+    warnings.push("sem notes.chart/notes.mid — o Pixel Riff pode recusar esta música");
+  if (!files.some(function(f){ return AUDIO_EXT[extOf(f.name)]; }))
+    warnings.push("sem arquivo de áudio — o Pixel Riff pode recusar esta música");
+  if (!files.length) throw new Error("o .sng não tinha nenhum arquivo aproveitável");
+
+  var zipEntries = files.map(function(f){
+    return {name: base + "/" + f.name, data: f.data, size: f.size, crc: f.crc};
+  });
+  var parts = zipParts(zipEntries);
+  var blob = new Blob(parts, {type: "application/zip"});
+  /* CRC do zip inteiro, para ele entrar no zip do lote sem reler tudo */
+  var crc = 0;
+  for (var p = 0; p < parts.length; p++) crc = crc32Update(crc, parts[p]);
+  onProgress(1);
+  return {
+    base: base, zipName: base + ".zip", blob: blob, size: blob.size, crc: crc,
+    folder: base, artist: artist, title: title, warnings: warnings,
+    innerNames: files.map(function(f){ return f.name; }),
+    cover: cover, removedVideos: removedVideos
+  };
+}
+
+/* zip do lote: os zips individuais na raiz */
+function buildBatchBlob(items){
+  return zipBlob(items.map(function(it){
+    return {name: it.zipName, data: it.blob, size: it.size, crc: it.crc};
+  }));
+}
+/*CORE-END*/
+
+/* ---------- interface ---------- */
+var $ = function(id){ return document.getElementById(id); };
+var dropEl = $("drop"), inputEl = $("fileInput"), songsEl = $("songs");
+var summaryEl = $("summary"), batchBtn = $("batchBtn"), clearBtn = $("clearBtn");
+var progressWrap = $("progressWrap"), progressBar = $("progressBar"),
+    progressText = $("progressText"), progressPct = $("progressPct");
+var noVideoEl = $("noVideo"), batchNameEl = $("batchName");
+
+var items = [];        /* {id,fileName,inSize,status,result,error,coverUrl,el,frac} */
+var queue = [];
+var processing = false;
+var nextId = 1;
+var takenLower = new Set();
+
+function fmtSize(n){
+  if (n < 1024) return n + " B";
+  if (n < 1024 * 1024) return (n / 1024).toFixed(0).replace(".", ",") + " KB";
+  return (n / (1024 * 1024)).toFixed(1).replace(".", ",") + " MB";
+}
+function esc(s){
+  return String(s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+function readyItems(){ return items.filter(function(i){ return i.status === "ok"; }); }
+
+function renderSummary(){
+  var ok = readyItems();
+  var errs = items.filter(function(i){ return i.status === "erro"; }).length;
+  if (!items.length){
+    summaryEl.className = "summary"; summaryEl.textContent = "";
+  } else {
+    var total = ok.reduce(function(a, i){ return a + i.result.size; }, 0);
+    var txt = ok.length === 1 ? "1 música pronta" : ok.length + " músicas prontas";
+    summaryEl.innerHTML = esc(txt) +
+      (ok.length ? " <span>· " + esc(fmtSize(total)) + " no lote</span>" : "") +
+      (errs ? " <span>· " + errs + (errs === 1 ? " arquivo com erro" : " arquivos com erro") + "</span>" : "");
+    summaryEl.className = "summary on";
+  }
+  batchBtn.disabled = !ok.length || processing;
+  clearBtn.disabled = !items.length || processing;
+  batchBtn.innerHTML = ok.length
+    ? "Baixar tudo num zip só <small>(" + ok.length + (ok.length === 1 ? " música" : " músicas") + ")</small>"
+    : "Baixar tudo num zip só";
+}
+
+function noteSvg(){
+  return '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
+}
+
+function renderItem(item){
+  var li = item.el;
+  if (!li){
+    li = document.createElement("li");
+    li.className = "song";
+    item.el = li;
+    songsEl.appendChild(li);
+  }
+  var coverHtml = item.coverUrl
+    ? '<img class="cover" alt="" src="' + item.coverUrl + '" />'
+    : '<span class="cover-fallback">' + noteSvg() + "</span>";
+  var title, meta, extra = "", actions = "";
+  if (item.status === "ok"){
+    var r = item.result;
+    title = r.base;
+    meta = esc(item.fileName) + " (" + fmtSize(item.inSize) + ") → " + esc(r.zipName) + " (" + fmtSize(r.size) + ")";
+    extra = '<div><span class="chip ok">pronto</span>' +
+      (r.removedVideos ? '<span class="chip warn">vídeo removido</span>' : "") + "</div>" +
+      r.warnings.map(function(w){ return '<div class="warnline">Aviso: ' + esc(w) + "</div>"; }).join("");
+    actions = '<div class="actions"><button class="btn small" type="button" data-act="dl">Baixar este zip</button></div>';
+  } else if (item.status === "erro"){
+    title = item.fileName;
+    meta = fmtSize(item.inSize);
+    extra = '<div><span class="chip err">erro</span></div><div class="errline">' + esc(item.error) + "</div>";
+  } else {
+    title = item.fileName;
+    meta = fmtSize(item.inSize);
+    var label = item.status === "convertendo" ? "convertendo…" : "na fila";
+    extra = '<div><span class="chip work">' + label + "</span></div>" +
+      (item.status === "convertendo"
+        ? '<div class="mini-bar"><i style="width:' + Math.round((item.frac || 0) * 100) + '%"></i></div>' : "");
+  }
+  li.innerHTML = coverHtml +
+    '<div class="body"><h3>' + esc(title) + '</h3><div class="meta">' + meta + "</div>" +
+    extra + actions + "</div>" +
+    '<button class="remove" type="button" data-act="rm" aria-label="Remover ' + esc(title) + ' da lista" title="Remover">×</button>';
+  li.querySelector('[data-act="rm"]').addEventListener("click", function(){ removeItem(item); });
+  var dl = li.querySelector('[data-act="dl"]');
+  if (dl) dl.addEventListener("click", function(){ downloadBlob(item.result.blob, item.result.zipName); });
+}
+
+function removeItem(item){
+  if (processing) return;
+  items = items.filter(function(i){ return i !== item; });
+  if (item.coverUrl) URL.revokeObjectURL(item.coverUrl);
+  if (item.el) item.el.remove();
+  /* libera o nome para uma futura música igual não ganhar (2) à toa */
+  if (item.result){
+    takenLower.delete(item.result.zipName.toLowerCase());
+    takenLower.delete(item.result.base.toLowerCase());
+  }
+  renderSummary();
+}
+
+function downloadBlob(blob, name){
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url; a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+}
+
+function updateOverall(doneCount, totalCount, currentFrac, currentName){
+  var frac = totalCount ? (doneCount + (currentFrac || 0)) / totalCount : 0;
+  progressWrap.className = "progress-wrap on";
+  progressBar.style.width = Math.round(frac * 100) + "%";
+  progressPct.textContent = Math.round(frac * 100) + "%";
+  progressText.textContent = currentName
+    ? "Convertendo " + currentName + " (" + (doneCount + 1) + " de " + totalCount + ")"
+    : "Convertendo…";
+}
+
+async function processQueue(){
+  if (processing) return;
+  processing = true;
+  renderSummary();
+  var total = queue.length, done = 0;
+  while (queue.length){
+    var item = queue.shift();
+    item.status = "convertendo"; item.frac = 0;
+    renderItem(item);
+    updateOverall(done, total, 0, item.fileName);
+    try {
+      var buffer = await item.file.arrayBuffer();
+      var result = await convertSng(buffer, {
+        fileName: item.fileName,
+        removeVideo: noVideoEl.getAttribute("aria-checked") === "true",
+        takenLower: takenLower,
+        onProgress: function(f){
+          item.frac = f;
+          var bar = item.el && item.el.querySelector(".mini-bar > i");
+          if (bar) bar.style.width = Math.round(f * 100) + "%";
+          updateOverall(done, total, f, item.fileName);
+        }
+      });
+      item.result = result;
+      item.status = "ok";
+      if (result.cover){
+        var mime = extOf(result.cover.name) === "png" ? "image/png"
+                 : extOf(result.cover.name) === "webp" ? "image/webp" : "image/jpeg";
+        item.coverUrl = URL.createObjectURL(new Blob([result.cover.data], {type: mime}));
+      }
+    } catch (err) {
+      item.status = "erro";
+      item.error = (err && err.message) ? err.message : "não deu para converter este arquivo";
+    }
+    item.file = null;
+    renderItem(item);
+    done++;
+    updateOverall(done, total, 0, queue.length ? queue[0].fileName : "");
+    renderSummary();
+  }
+  processing = false;
+  progressWrap.className = "progress-wrap";
+  renderSummary();
+}
+
+function addFiles(fileList){
+  var files = Array.prototype.slice.call(fileList || []);
+  if (!files.length) return;
+  files.forEach(function(file){
+    var item = {
+      id: nextId++, file: file, fileName: file.name, inSize: file.size,
+      status: "fila", result: null, error: "", coverUrl: "", el: null, frac: 0
+    };
+    items.push(item);
+    queue.push(item);
+    renderItem(item);
+  });
+  renderSummary();
+  processQueue();
+}
+
+$("pickBtn").addEventListener("click", function(){ inputEl.click(); });
+inputEl.addEventListener("change", function(){
+  addFiles(inputEl.files);
+  inputEl.value = "";
+});
+["dragenter", "dragover"].forEach(function(ev){
+  document.addEventListener(ev, function(e){
+    e.preventDefault();
+    dropEl.classList.add("over");
+  });
+});
+["dragleave", "drop"].forEach(function(ev){
+  document.addEventListener(ev, function(e){
+    e.preventDefault();
+    if (ev === "drop" || !e.relatedTarget) dropEl.classList.remove("over");
+  });
+});
+document.addEventListener("drop", function(e){
+  if (e.dataTransfer && e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
+});
+dropEl.addEventListener("click", function(e){
+  if (e.target === dropEl) inputEl.click();
+});
+
+noVideoEl.addEventListener("click", function(){
+  var on = noVideoEl.getAttribute("aria-checked") === "true";
+  noVideoEl.setAttribute("aria-checked", on ? "false" : "true");
+});
+
+batchBtn.addEventListener("click", function(){
+  var ok = readyItems();
+  if (!ok.length) return;
+  var name = sanitizeName(batchNameEl.value.replace(/\.zip$/i, ""), "pixel-riff-lote") + ".zip";
+  var blob = buildBatchBlob(ok.map(function(i){ return i.result; }));
+  downloadBlob(blob, name);
+});
+
+clearBtn.addEventListener("click", function(){
+  if (processing) return;
+  items.forEach(function(i){ if (i.coverUrl) URL.revokeObjectURL(i.coverUrl); });
+  items = []; queue = []; takenLower = new Set();
+  songsEl.innerHTML = "";
+  renderSummary();
+});
+
+renderSummary();
+</script>
+</body>
+</html>
